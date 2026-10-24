@@ -1,0 +1,6 @@
+{
+  "enabledPlugins": {
+    "aws-core@anthropic-plugin-directory": true,
+    "terraform@anthropic-plugin-directory": true
+  }
+}
