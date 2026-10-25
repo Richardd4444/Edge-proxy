@@ -1,0 +1,68 @@
+/*
+  TOKENS PROVISIONALES.
+  El repositorio no incluye el design system oficial de Aval. Los valores --aval-* de abajo son
+  aproximaciones neutras (navy/azul, fondos claros) para que la UI sea usable, y DEBEN reemplazarse
+  por los tokens oficiales. Los componentes solo consumen los tokens semánticos --color-*, --space-*, etc.
+*/
+:root {
+  --aval-bg-canvas: #f4f6f9;
+  --aval-bg-surface: #ffffff;
+  --aval-bg-subtle: #eef2f7;
+  --aval-text-primary: #14213d;
+  --aval-text-secondary: #4a5568;
+  --aval-border-default: #cfd6e1;
+  --aval-brand-primary: #0b3b7a;
+  --aval-brand-primary-hover: #082c5c;
+  --aval-brand-on-primary: #ffffff;
+  --aval-brand-navy: #0a1f44;
+  --aval-success: #1d6b3a;
+  --aval-success-bg: #e5f3ea;
+  --aval-warning: #8a5a00;
+  --aval-warning-bg: #fff4dc;
+  --aval-danger: #b3261e;
+  --aval-danger-bg: #fdeaea;
+  --aval-info: #0b5cad;
+  --aval-info-bg: #e6f0fb;
+  --aval-focus: #f2a900;
+
+  --color-bg-canvas: var(--aval-bg-canvas);
+  --color-bg-surface: var(--aval-bg-surface);
+  --color-bg-subtle: var(--aval-bg-subtle);
+  --color-text-primary: var(--aval-text-primary);
+  --color-text-secondary: var(--aval-text-secondary);
+  --color-border-default: var(--aval-border-default);
+  --color-brand-primary: var(--aval-brand-primary);
+  --color-brand-primary-hover: var(--aval-brand-primary-hover);
+  --color-brand-on-primary: var(--aval-brand-on-primary);
+  --color-header-bg: var(--aval-brand-navy);
+  --color-success: var(--aval-success);
+  --color-success-bg: var(--aval-success-bg);
+  --color-warning: var(--aval-warning);
+  --color-warning-bg: var(--aval-warning-bg);
+  --color-danger: var(--aval-danger);
+  --color-danger-bg: var(--aval-danger-bg);
+  --color-info: var(--aval-info);
+  --color-info-bg: var(--aval-info-bg);
+  --color-focus-ring: var(--aval-focus);
+
+  --font-family-base: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-family-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-size-sm: 0.875rem;
+  --font-size-md: 1rem;
+  --font-size-lg: 1.25rem;
+  --font-size-xl: 1.5rem;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --shadow-card: 0 1px 2px rgb(10 31 68 / 8%), 0 1px 6px rgb(10 31 68 / 6%);
+  --content-max-width: 1120px;
+}
