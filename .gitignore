@@ -1,3 +1,10 @@
 .idea/*
 .vscode/*
 *:Zone.Identifier
+/build/
+**/.terraform/
+**/*.tfstate*
+**/*.tfplan
+**/*.tfvars
+**/backend.hcl
+web/admin-ui/.env.production.local

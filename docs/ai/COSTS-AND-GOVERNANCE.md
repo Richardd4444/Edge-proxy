@@ -1,0 +1,7 @@
+# Costos y gobierno de IA
+
+Mantener instrucciones estables y breves; abrir referencias bajo demanda. Usar scripts deterministas para compilar, validar, empaquetar y desplegar. Limitar salida de herramientas y no volcar dependencias, estados Terraform ni credenciales. El contexto largo del PDF y las skills tuvo costo; recortar resultados después de la lectura inicial. No se cambió de modelo ni se usaron subagentes: se documenta como no aplicado, no como ahorro medido.
+
+Por tarea, registrar tokens nuevos/caché/salida, modelo, duración, costo real y número de ciclos de corrección. Definir presupuesto antes del trabajo y alertar al 80%; detener tareas opcionales al agotarlo. Modelo de mayor capacidad para diseño/revisión; modelo pequeño para transformaciones mecánicas cuando la plataforma permita seleccionar y medir ambos. Costos de nube y de IA se llevan separados.
+
+Equipo de seis: dos responsables de backend/semántica, uno de plataforma, uno de frontend, uno de calidad y uno de revisión/operación, rotando responsabilidades. Toda contribución generada pasa revisión humana y CI; nadie aprueba cambios que no pueda explicar. Secretos fuera de prompts y logs; MCP de lectura por defecto y permisos por servicio. PR incluye requisito, pruebas, limitaciones y uso de IA. Revisar mensual gasto por tarea y fallos escapados, no líneas generadas. Formación con incidentes reales, ejercicios de spoofing/rollback y mantenimiento de memoria; retirar instrucciones obsoletas.
