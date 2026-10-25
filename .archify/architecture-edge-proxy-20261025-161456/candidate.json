@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Edge Proxy en AWS us-east-2",
+    "locale": "es",
+    "output": ".archify/architecture-edge-proxy-20261025-161456/edge-proxy.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Richardd4444/Edge-proxy.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "aa2f1db8bf031ab8802f0e2fae7cf010b789e003"
+    }
+  },
+  "components": [
+    { "id": "client", "type": "external", "label": "Cliente", "sublabel": "IPv4 / IPv6", "pos": [40, 180], "size": [120, 60] },
+    { "id": "cf_data", "type": "cloud", "label": "CloudFront datos", "sublabel": "sin caché, https-only", "pos": [220, 180], "size": [150, 60],
+      "sources": [{ "path": "deploy/terraform/modules/platform/edge.tf", "line": 14, "end_line": 45 }] },
+    { "id": "alb", "type": "security", "label": "ALB interno", "sublabel": "HTTP :80", "pos": [510, 180], "size": [130, 60],
+      "sources": [{ "path": "deploy/terraform/modules/platform/main.tf", "line": 219, "end_line": 250 }, { "path": "deploy/terraform/modules/platform/main.tf", "line": 75, "end_line": 90 }] },
+    { "id": "proxy", "type": "backend", "label": "Proxy Go", "sublabel": "Fargate ARM64, 2-6 tasks", "pos": [740, 180], "size": [160, 60], "tag": "plano de datos",
+      "sources": [{ "path": "internal/proxy/proxy.go", "line": 252, "end_line": 379 }, { "path": "services/proxy/main.go", "line": 22, "end_line": 70 }, { "path": "deploy/terraform/modules/platform/main.tf", "line": 194, "end_line": 296 }] },
+    { "id": "valkey", "type": "database", "label": "Valkey HA", "sublabel": "contadores rate limit", "pos": [740, 40], "size": [160, 60],
+      "sources": [{ "path": "deploy/terraform/modules/platform/main.tf", "line": 128, "end_line": 143 }, { "path": "internal/proxy/limiter.go", "line": 12, "end_line": 55 }] },
+    { "id": "mock", "type": "backend", "label": "Mock upstream", "sublabel": "sidecar :8081", "pos": [1010, 180], "size": [150, 60],
+      "sources": [{ "path": "services/mockupstream/main.go", "line": 55, "end_line": 62 }, { "path": "deploy/terraform/versions.tf", "line": 25, "end_line": 28 }] },
+    { "id": "ddb", "type": "database", "label": "DynamoDB config", "sublabel": "state, version#, instance#", "pos": [740, 340], "size": [160, 60],
+      "sources": [{ "path": "deploy/terraform/modules/platform/main.tf", "line": 144, "end_line": 158 }, { "path": "internal/store/store.go", "line": 59, "end_line": 140 }] },
+    { "id": "admin", "type": "backend", "label": "Admin Lambda Go", "sublabel": "grupos admin / viewer", "pos": [480, 340], "size": [150, 60], "tag": "plano de control",
+      "sources": [{ "path": "internal/admin/admin.go", "line": 28, "end_line": 60 }, { "path": "services/admin/main.go", "line": 14, "end_line": 26 }, { "path": "deploy/terraform/modules/platform/admin.tf", "line": 39, "end_line": 66 }] },
+    { "id": "httpapi", "type": "security", "label": "API Gateway HTTP", "sublabel": "authorizer JWT Cognito", "pos": [230, 340], "size": [150, 60],
+      "sources": [{ "path": "deploy/terraform/modules/platform/admin.tf", "line": 67, "end_line": 115 }] },
+    { "id": "spa", "type": "frontend", "label": "Admin UI React", "sublabel": "CloudFront + S3 privado", "pos": [230, 500], "size": [150, 60],
+      "sources": [{ "path": "deploy/terraform/modules/platform/edge.tf", "line": 89, "end_line": 123 }, { "path": "web/admin-ui/src/shared/config/env.ts", "line": 1, "end_line": 21 }] },
+    { "id": "operator", "type": "external", "label": "Operador", "sublabel": "navegador", "pos": [40, 500], "size": [110, 60] },
+    { "id": "cognito", "type": "security", "label": "Cognito", "sublabel": "user pool, code + PKCE", "pos": [480, 500], "size": [150, 60],
+      "sources": [{ "path": "deploy/terraform/modules/platform/admin.tf", "line": 1, "end_line": 38 }] },
+    { "id": "cw", "type": "cloud", "label": "CloudWatch + X-Ray", "sublabel": "EMF, logs, trazas OTel", "pos": [1010, 340], "size": [160, 60],
+      "sources": [{ "path": "internal/telemetry/telemetry.go", "line": 30, "end_line": 105 }, { "path": "deploy/terraform/modules/platform/monitoring.tf", "line": 54, "end_line": 57 }] },
+    { "id": "sns", "type": "messagebus", "label": "Alarmas SNS", "sublabel": "errores, p99, silencio", "pos": [1010, 500], "size": [160, 60],
+      "sources": [{ "path": "deploy/terraform/modules/platform/monitoring.tf", "line": 1, "end_line": 53 }] }
+  ],
+  "boundaries": [
+    { "kind": "security-group", "label": "VPC 10.42.0.0/16 - subnets privadas en 2 AZ", "wraps": ["alb", "proxy", "valkey", "mock"], "pad": 18 }
+  ],
+  "connections": [
+    { "from": "client", "to": "cf_data", "label": "HTTPS", "variant": "emphasis" },
+    { "from": "cf_data", "to": "alb", "label": "VPC Origin, HTTP", "variant": "security" },
+    { "from": "alb", "to": "proxy", "label": ":8080", "variant": "emphasis" },
+    { "from": "proxy", "to": "mock", "label": "HTTP loopback", "variant": "emphasis" },
+    { "from": "proxy", "to": "valkey", "label": "Lua EVAL, TLS" },
+    { "from": "proxy", "to": "ddb", "label": "poll 10 s + heartbeat", "variant": "dashed" },
+    { "from": "proxy", "to": "cw", "label": "métricas y trazas", "variant": "dashed" },
+    { "from": "cw", "to": "sns", "label": "alarmas" },
+    { "from": "operator", "to": "spa", "label": "HTTPS" },
+    { "from": "spa", "to": "cognito", "label": "login PKCE", "variant": "security" },
+    { "from": "spa", "to": "httpapi", "label": "Bearer JWT", "variant": "security" },
+    { "from": "httpapi", "to": "admin", "label": "Lambda proxy" },
+    { "from": "admin", "to": "ddb", "label": "TransactWrite" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "Plano de datos", "items": ["IP real desde CloudFront-Viewer-Address solo si el salto viene de la VPC", "Orden: reglas por path, filtro IP (403), rate limit (429), upstream", "Si Valkey falla y la regla es fail_closed responde 429"] },
+    { "dot": "rose", "title": "Plano de control", "items": ["Escrituras solo para el grupo edge-admin; edge-viewer es lectura", "Publicar es transacción condicional: versión inmutable + estado activo", "El proxy valida y hace atomic swap; IAM limita sus claves a state e instance#"] },
+    { "dot": "amber", "title": "Estado y límites", "items": ["UPSTREAM_URL apunta por defecto al mock en 127.0.0.1:8081", "Saltos ALB y task son HTTP: no hay TLS interno extremo a extremo", "Terraform y tests existen; no hay pipeline CI/CD en el repo"] }
+  ]
+}
