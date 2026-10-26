@@ -76,7 +76,7 @@ func (t *transport) RoundTrip(r *http.Request) (*http.Response, error) {
 		tries = 3
 	}
 	for i := 0; i < tries; i++ {
-		ctx, span := otel.Tracer("edge").Start(r.Context(), "upstream")
+		ctx, span := otel.Tracer("edge").Start(r.Context(), "upstream", trace.WithSpanKind(trace.SpanKindClient))
 		req := r.Clone(ctx)
 		otel.GetTextMapPropagator().Inject(ctx, propagation.HeaderCarrier(req.Header))
 		resp, err = t.base.RoundTrip(req)
@@ -299,7 +299,8 @@ func (p *Proxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	start := time.Now()
 	ctx := otel.GetTextMapPropagator().Extract(r.Context(), propagation.HeaderCarrier(r.Header))
-	ctx, span := otel.Tracer("edge").Start(ctx, "proxy.request")
+	// SERVER and CLIENT kinds make the X-Ray exporter emit a segment and a downstream call, not orphan subsegments.
+	ctx, span := otel.Tracer("edge").Start(ctx, "proxy.request", trace.WithSpanKind(trace.SpanKindServer))
 	defer span.End()
 	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()

@@ -5,6 +5,9 @@ variable "admin_zip" { type = string }
 variable "proxy_image" { type = string }
 variable "mock_image" { type = string }
 variable "upstream_url" { type = string }
+variable "mock_latency_ms" { type = number }
+variable "mock_tail_latency_ms" { type = number }
+variable "mock_error_percent" { type = number }
 data "aws_caller_identity" "current" {}
 data "aws_availability_zones" "available" { state = "available" }
 locals {
@@ -209,7 +212,7 @@ resource "aws_ecs_task_definition" "proxy" {
       environment  = [{ name = "CONFIG_TABLE", value = aws_dynamodb_table.config.name }, { name = "AWS_REGION", value = var.region }, { name = "ENVIRONMENT", value = var.environment }, { name = "REDIS_ADDR", value = "${aws_elasticache_replication_group.main.primary_endpoint_address}:6379" }, { name = "UPSTREAM_URL", value = var.upstream_url }, { name = "TRUSTED_PROXY_CIDRS", value = aws_vpc.main.cidr_block }, { name = "OTEL_EXPORTER_OTLP_ENDPOINT", value = "http://localhost:4318" }],
     logConfiguration = { logDriver = "awslogs", options = { "awslogs-group" = aws_cloudwatch_log_group.main.name, "awslogs-region" = var.region, "awslogs-stream-prefix" = "proxy" } } },
     { name        = "mock", image = "${var.mock_image}:${var.image_tag}", essential = true, user = "65532", readonlyRootFilesystem = true, stopTimeout = 45,
-      environment = [{ name = "OTEL_EXPORTER_OTLP_ENDPOINT", value = "http://localhost:4318" }],
+      environment = [{ name = "OTEL_EXPORTER_OTLP_ENDPOINT", value = "http://localhost:4318" }, { name = "LATENCY_MS", value = tostring(var.mock_latency_ms) }, { name = "TAIL_LATENCY_MS", value = tostring(var.mock_tail_latency_ms) }, { name = "ERROR_PERCENT", value = tostring(var.mock_error_percent) }],
     logConfiguration = { logDriver = "awslogs", options = { "awslogs-group" = aws_cloudwatch_log_group.main.name, "awslogs-region" = var.region, "awslogs-stream-prefix" = "mock" } } },
     { name    = "otel", image = "public.ecr.aws/aws-observability/aws-otel-collector:v0.43.3", essential = true,
       command = ["--config=env:AOT_CONFIG_CONTENT"], environment = [{ name = "AWS_REGION", value = var.region }, { name = "AOT_CONFIG_CONTENT", value = "receivers:\n  otlp:\n    protocols:\n      http:\n        endpoint: 0.0.0.0:4318\nprocessors:\n  batch: {}\nexporters:\n  awsxray:\n    region: ${var.region}\nservice:\n  pipelines:\n    traces:\n      receivers: [otlp]\n      processors: [batch]\n      exporters: [awsxray]\n" }],

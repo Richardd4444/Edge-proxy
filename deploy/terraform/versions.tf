@@ -26,6 +26,23 @@ variable "upstream_url" {
   type    = string
   default = "http://127.0.0.1:8081"
 }
+# Mock upstream behaviour; only for load and resilience tests.
+variable "mock_latency_ms" {
+  type    = number
+  default = 120
+}
+variable "mock_tail_latency_ms" {
+  type    = number
+  default = 800
+}
+variable "mock_error_percent" {
+  type    = number
+  default = 0
+  validation {
+    condition     = var.mock_error_percent >= 0 && var.mock_error_percent <= 100
+    error_message = "Use a percentage between 0 and 100."
+  }
+}
 module "platform" {
   source       = "./modules/platform"
   region       = var.region
@@ -35,6 +52,10 @@ module "platform" {
   proxy_image  = var.proxy_image
   mock_image   = var.mock_image
   upstream_url = var.upstream_url
+
+  mock_latency_ms      = var.mock_latency_ms
+  mock_tail_latency_ms = var.mock_tail_latency_ms
+  mock_error_percent   = var.mock_error_percent
 }
 output "frontend_config" { value = module.platform.frontend_config }
 output "ui_bucket" { value = module.platform.ui_bucket }

@@ -13,6 +13,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/cognitoidentityprovider/types"
 	"os"
 	"os/exec"
+	"strings"
 	"time"
 )
 
@@ -41,7 +42,11 @@ func check(ctx context.Context, c *cognitoidentityprovider.Client, role string) 
 	if _, e = c.AdminAddUserToGroup(ctx, &cognitoidentityprovider.AdminAddUserToGroupInput{UserPoolId: &pool, Username: &username, GroupName: aws.String("edge-" + role)}); e != nil {
 		return e
 	}
-	cmd := exec.CommandContext(ctx, "node", "scripts/live-check/browser.mjs")
+	script := os.Getenv("EDGE_CHECK_SCRIPT")
+	if script == "" {
+		script = "scripts/live-check/browser.mjs"
+	}
+	cmd := exec.CommandContext(ctx, "node", script)
 	cmd.Env = append(os.Environ(), "EDGE_TEST_USER="+username, "EDGE_TEST_PASSWORD="+password, "EDGE_TEST_ROLE="+role)
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
@@ -53,7 +58,11 @@ func main() {
 	cfg, e := config.LoadDefaultConfig(ctx)
 	if e == nil {
 		c := cognitoidentityprovider.NewFromConfig(cfg)
-		for _, role := range []string{"admin", "viewer"} {
+		roles := []string{"admin", "viewer"}
+		if r := os.Getenv("EDGE_CHECK_ROLES"); r != "" {
+			roles = strings.Split(r, ",")
+		}
+		for _, role := range roles {
 			e = check(ctx, c, role)
 			if e != nil {
 				break

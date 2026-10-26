@@ -5,6 +5,10 @@ import (
 	"edgeproxy/internal/rules"
 	"github.com/alicebob/miniredis/v2"
 	"github.com/redis/go-redis/v9"
+	"go.opentelemetry.io/otel"
+	sdk "go.opentelemetry.io/otel/sdk/trace"
+	"go.opentelemetry.io/otel/sdk/trace/tracetest"
+	"go.opentelemetry.io/otel/trace"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -152,5 +156,41 @@ func TestFailClosedAndFailOpen(t *testing.T) {
 		if w.Code != want {
 			t.Errorf("%s: %d != %d", policy, w.Code, want)
 		}
+	}
+}
+func TestSpanKindsFormDistributedTrace(t *testing.T) {
+	recorder := tracetest.NewSpanRecorder()
+	previous := otel.GetTracerProvider()
+	otel.SetTracerProvider(sdk.NewTracerProvider(sdk.WithSpanProcessor(recorder)))
+	defer otel.SetTracerProvider(previous)
+	redisServer := miniredis.RunT(t)
+	rc := redis.NewClient(&redis.Options{Addr: redisServer.Addr()})
+	defer rc.Close()
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(200) }))
+	defer upstream.Close()
+	p, e := New(nil, rc, upstream.URL, nil)
+	if e != nil {
+		t.Fatal(e)
+	}
+	p.Current.Store(&Snapshot{Version: 1, Config: rules.Default()})
+	r := httptest.NewRequest("GET", "http://proxy/products", nil)
+	r.RemoteAddr = "192.0.2.5:1234"
+	p.ServeHTTP(httptest.NewRecorder(), r)
+	kinds := map[string]trace.SpanKind{}
+	var root, client trace.SpanContext
+	for _, s := range recorder.Ended() {
+		kinds[s.Name()] = s.SpanKind()
+		if s.Name() == "proxy.request" {
+			root = s.SpanContext()
+		}
+		if s.Name() == "upstream" {
+			client = s.Parent()
+		}
+	}
+	if kinds["proxy.request"] != trace.SpanKindServer || kinds["upstream"] != trace.SpanKindClient {
+		t.Fatalf("unexpected span kinds %v", kinds)
+	}
+	if client.SpanID() != root.SpanID() {
+		t.Fatalf("upstream span is not a child of the request span")
 	}
 }

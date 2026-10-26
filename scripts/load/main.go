@@ -88,7 +88,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "PROXY_URL is required")
 		os.Exit(1)
 	}
-	profiles := []profile{{"nominal", 5000, 2 * time.Minute}, {"burst", 50000, 10 * time.Minute}, {"stress", 90000, 2 * time.Minute}}
+	profiles := []profile{{"nominal", 5000, 2 * time.Minute}, {"burst", 50000, 10 * time.Minute}, {"stress-90k", 90000, 2 * time.Minute}, {"stress-150k", 150000, 2 * time.Minute}}
 	if os.Getenv("SMOKE_ONLY") == "true" {
 		profiles = []profile{{"smoke", 300, 10 * time.Second}}
 	}
