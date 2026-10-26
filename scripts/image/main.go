@@ -13,7 +13,7 @@ import (
 	"github.com/google/go-containerregistry/pkg/authn"
 	"github.com/google/go-containerregistry/pkg/name"
 	v1 "github.com/google/go-containerregistry/pkg/v1"
-	"github.com/google/go-containerregistry/pkg/v1/empty"
+
 	"github.com/google/go-containerregistry/pkg/v1/mutate"
 	"github.com/google/go-containerregistry/pkg/v1/remote"
 	"github.com/google/go-containerregistry/pkg/v1/tarball"
@@ -54,14 +54,44 @@ func main() {
 	if e != nil {
 		log.Fatal(e)
 	}
-	img, e := mutate.AppendLayers(empty.Image, layer)
+	baseRef, e := name.ParseReference("gcr.io/distroless/static-debian12@sha256:06c3c14b7fa252d9f4285242d2d665ce3b51f74b02d3c529464f220f2912aecb")
 	if e != nil {
 		log.Fatal(e)
 	}
-	cf := &v1.ConfigFile{Architecture: "arm64", OS: "linux", Config: v1.Config{Entrypoint: []string{"/app"}, User: "65532:65532", Env: []string{"SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt"}}}
+	base, e := remote.Image(baseRef, remote.WithPlatform(v1.Platform{OS: "linux", Architecture: "arm64"}))
+	if e != nil {
+		log.Fatal(e)
+	}
+	baseDigest, e := base.Digest()
+	if e != nil {
+		log.Fatal(e)
+	}
+	fmt.Println("Base image:", baseDigest.String())
+	img, e := mutate.AppendLayers(base, layer)
+	if e != nil {
+		log.Fatal(e)
+	}
+	cf, e := img.ConfigFile()
+	if e != nil {
+		log.Fatal(e)
+	}
+	cf.Architecture = "arm64"
+	cf.OS = "linux"
+	cf.Config = v1.Config{Entrypoint: []string{"/app"}, User: "65532:65532", Env: []string{"SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt"}}
 	img, e = mutate.ConfigFile(img, cf)
 	if e != nil {
 		log.Fatal(e)
+	}
+	manifest, e := img.Manifest()
+	if e != nil {
+		log.Fatal(e)
+	}
+	finalConfig, e := img.ConfigFile()
+	if e != nil {
+		log.Fatal(e)
+	}
+	if len(manifest.Layers) != len(finalConfig.RootFS.DiffIDs) {
+		log.Fatal("invalid OCI image: layers/diffIDs mismatch")
 	}
 	cfg, e := config.LoadDefaultConfig(ctx)
 	if e != nil {

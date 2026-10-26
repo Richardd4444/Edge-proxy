@@ -3,6 +3,7 @@ package telemetry
 import (
 	"context"
 	"encoding/json"
+	"go.opentelemetry.io/contrib/propagators/aws/xray"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp"
@@ -29,7 +30,7 @@ type aggregate struct {
 
 func Init(ctx context.Context, name string) (func(context.Context) error, error) {
 	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
-	opts := []sdk.TracerProviderOption{sdk.WithResource(resource.NewSchemaless(attribute.String("service.name", name))), sdk.WithSampler(sdk.ParentBased(sdk.TraceIDRatioBased(0.01)))}
+	opts := []sdk.TracerProviderOption{sdk.WithResource(resource.NewSchemaless(attribute.String("service.name", name))), sdk.WithSampler(sdk.ParentBased(percentSampler{})), sdk.WithIDGenerator(xray.NewIDGenerator())}
 	if os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT") != "" {
 		e, err := otlptracehttp.New(ctx)
 		if err != nil {
@@ -95,7 +96,7 @@ func Flush() {
 		m["_aws"] = map[string]any{"Timestamp": time.Now().UnixMilli(), "CloudWatchMetrics": []any{map[string]any{"Namespace": "EdgeProxy", "Dimensions": [][]string{dims}, "Metrics": []any{map[string]string{"Name": a.Name, "Unit": a.Unit}}}}}
 		if a.Unit == "Milliseconds" {
 			m[a.Name] = a.Samples
-		} else if a.Name == "ConfigVersion" || a.Name == "Goroutines" || a.Name == "HeapBytes" || a.Name == "CircuitOpen" {
+		} else if a.Name == "ConfigVersion" || a.Name == "Goroutines" || a.Name == "HeapBytes" || a.Name == "CircuitOpen" || a.Name == "RedisConnections" {
 			m[a.Name] = a.Samples[len(a.Samples)-1]
 		} else {
 			m[a.Name] = a.Sum
@@ -103,3 +104,15 @@ func Flush() {
 		json.NewEncoder(os.Stdout).Encode(m)
 	}
 }
+
+// Random sampling avoids coupling probability to X-Ray timestamp bits.
+type percentSampler struct{}
+
+func (percentSampler) ShouldSample(p sdk.SamplingParameters) sdk.SamplingResult {
+	d := sdk.Drop
+	if rand.IntN(100) == 0 {
+		d = sdk.RecordAndSample
+	}
+	return sdk.SamplingResult{Decision: d}
+}
+func (percentSampler) Description() string { return "Random1Percent" }

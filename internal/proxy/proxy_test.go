@@ -5,11 +5,13 @@ import (
 	"edgeproxy/internal/rules"
 	"github.com/alicebob/miniredis/v2"
 	"github.com/redis/go-redis/v9"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
 	"os"
 	"strconv"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -90,5 +92,65 @@ func TestDistributedLimiter(t *testing.T) {
 				t.Fatalf("allowed=%d, want 5", allowed)
 			}
 		})
+	}
+}
+
+func TestProxyPreservesRequest(t *testing.T) {
+	redisServer := miniredis.RunT(t)
+	rc := redis.NewClient(&redis.Options{Addr: redisServer.Addr()})
+	defer rc.Close()
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		if r.Method != "POST" || r.URL.Path != "/base/orders" || r.URL.RawQuery != "x=1&x=2" || string(body) != "payload" || r.Header.Get("X-Custom") != "preserved" {
+			t.Errorf("forwarding lost request semantics")
+		}
+		if r.Header.Get("X-Forwarded-For") != "192.0.2.5" {
+			t.Errorf("spoofed forwarded address")
+		}
+		w.WriteHeader(201)
+	}))
+	defer upstream.Close()
+	p, e := New(nil, rc, upstream.URL+"/base", nil)
+	if e != nil {
+		t.Fatal(e)
+	}
+	p.Current.Store(&Snapshot{Version: 1, Config: rules.Default()})
+	r := httptest.NewRequest("POST", "http://proxy/orders?x=1&x=2", strings.NewReader("payload"))
+	r.RemoteAddr = "192.0.2.5:1234"
+	r.Header.Set("X-Forwarded-For", "1.2.3.4")
+	r.Header.Set("X-Custom", "preserved")
+	w := httptest.NewRecorder()
+	p.ServeHTTP(w, r)
+	if w.Code != 201 || w.Header().Get("X-RateLimit-Limit") != "100" {
+		t.Fatalf("unexpected response %d", w.Code)
+	}
+}
+func TestFailClosedAndFailOpen(t *testing.T) {
+	redisServer := miniredis.RunT(t)
+	addr := redisServer.Addr()
+	redisServer.Close()
+	rc := redis.NewClient(&redis.Options{Addr: addr, MaxRetries: -1, DialTimeout: 10 * time.Millisecond})
+	defer rc.Close()
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(200) }))
+	defer upstream.Close()
+	for _, policy := range []string{"fail_closed", "fail_open"} {
+		p, e := New(nil, rc, upstream.URL, nil)
+		if e != nil {
+			t.Fatal(e)
+		}
+		c := rules.Default()
+		c.Global.Rate.Failure = policy
+		p.Current.Store(&Snapshot{Version: 1, Config: c})
+		r := httptest.NewRequest("GET", "http://proxy/products", nil)
+		r.RemoteAddr = "192.0.2.5:1234"
+		w := httptest.NewRecorder()
+		p.ServeHTTP(w, r)
+		want := 200
+		if policy == "fail_closed" {
+			want = 429
+		}
+		if w.Code != want {
+			t.Errorf("%s: %d != %d", policy, w.Code, want)
+		}
 	}
 }

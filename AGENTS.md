@@ -101,3 +101,9 @@ Constraints for each level:
 - MUST suggest alternatives when a better approach exists
 - MUST flag best practices and explain trade-offs
 - MUST still execute the user's choice if they disagree with a suggestion
+## Confirmed project context (2026-10-25)
+
+- help_level: HIGH.
+- Selected Region confirmed in AWS Settings: us-east-2. The local profile initially pointed to us-east-1; do not infer deployment Region from it.
+- Implementation context and commands: docs/ai/PROJECT-MEMORY.md.
+- Requirements and explicit scope cuts: docs/architecture/REQUIREMENTS.md.

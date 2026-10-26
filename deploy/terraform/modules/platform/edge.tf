@@ -141,3 +141,14 @@ output "frontend_config" {
     VITE_COGNITO_LOGOUT_URI   = "https://${aws_cloudfront_distribution.ui.domain_name}/login"
   }
 }
+
+# Build the UI from Terraform's public outputs before planning these objects.
+resource "aws_s3_object" "ui" {
+  for_each      = fileset("${path.root}/../../web/admin-ui/dist", "**")
+  bucket        = aws_s3_bucket.ui.id
+  key           = each.value
+  source        = "${path.root}/../../web/admin-ui/dist/${each.value}"
+  source_hash   = filemd5("${path.root}/../../web/admin-ui/dist/${each.value}")
+  content_type  = lookup({ html = "text/html", js = "application/javascript", css = "text/css", svg = "image/svg+xml", json = "application/json", png = "image/png", ico = "image/x-icon" }, regex("[^.]+$", each.value), "application/octet-stream")
+  cache_control = startswith(each.value, "assets/") ? "public,max-age=31536000,immutable" : "no-cache"
+}

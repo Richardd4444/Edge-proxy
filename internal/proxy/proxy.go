@@ -7,6 +7,7 @@ import (
 	"edgeproxy/internal/store"
 	"edgeproxy/internal/telemetry"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"github.com/redis/go-redis/v9"
@@ -128,6 +129,22 @@ func New(db *store.DB, rc *redis.Client, upstream string, trusted []netip.Prefix
 	if p.Instance == "" {
 		p.Instance, _ = os.Hostname()
 	}
+	if endpoint := os.Getenv("ECS_CONTAINER_METADATA_URI_V4"); endpoint != "" {
+		client := &http.Client{Timeout: time.Second}
+		if resp, err := client.Get(endpoint + "/task"); err == nil {
+			var metadata struct {
+				AvailabilityZone string
+				TaskARN          string
+			}
+			if json.NewDecoder(io.LimitReader(resp.Body, 65536)).Decode(&metadata) == nil {
+				p.AZ = metadata.AvailabilityZone
+				if metadata.TaskARN != "" {
+					p.Instance = metadata.TaskARN[strings.LastIndex(metadata.TaskARN, "/")+1:]
+				}
+			}
+			resp.Body.Close()
+		}
+	}
 	p.transport = &transport{base: &http.Transport{Proxy: http.ProxyFromEnvironment, DialContext: (&net.Dialer{Timeout: 500 * time.Millisecond, KeepAlive: 30 * time.Second}).DialContext, MaxIdleConns: 1024, MaxIdleConnsPerHost: 512, MaxConnsPerHost: 1024, IdleConnTimeout: 90 * time.Second, TLSHandshakeTimeout: time.Second, ResponseHeaderTimeout: 2 * time.Second, ForceAttemptHTTP2: true}}
 	p.Reverse = &httputil.ReverseProxy{Transport: p.transport, Rewrite: func(r *httputil.ProxyRequest) {
 		xff := r.In.Header.Get("X-Forwarded-For")
@@ -147,6 +164,8 @@ func New(db *store.DB, rc *redis.Client, upstream string, trusted []netip.Prefix
 	return p, nil
 }
 func (p *Proxy) Reload(ctx context.Context) error {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
 	s, e := p.DB.Load(ctx)
 	if e != nil {
 		return e
@@ -200,6 +219,17 @@ func (p *Proxy) Loop(ctx context.Context) {
 			var mem runtime.MemStats
 			runtime.ReadMemStats(&mem)
 			telemetry.Metric("HeapBytes", float64(mem.HeapAlloc), "Bytes")
+			telemetry.Metric("GCPauseTotal", float64(mem.PauseTotalNs)/1e6, "Milliseconds")
+			stats := p.Redis.PoolStats()
+			telemetry.Metric("RedisConnections", float64(stats.TotalConns), "Count")
+			p.transport.mu.Lock()
+			circuitOpen := time.Now().Before(p.transport.openUntil)
+			p.transport.mu.Unlock()
+			if circuitOpen {
+				telemetry.Metric("CircuitOpen", 1, "Count")
+			} else {
+				telemetry.Metric("CircuitOpen", 0, "Count")
+			}
 		}
 	}
 }
@@ -303,7 +333,7 @@ func (p *Proxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if sw.status == 429 {
 			telemetry.Metric("RateLimited", 1, "Count")
 		}
-		if decision != "allowed" || random[0] == 0 {
+		if decision != "allowed" || random[0] == 0 || span.IsRecording() {
 			slog.Info("request", "request_id", id, "trace_id", trace.SpanContextFromContext(ctx).TraceID().String(), "rule_id", ruleID, "decision", decision, "status", sw.status, "proxy_ms", float64(own.Microseconds())/1000, "upstream_ms", float64(tm.upstream.Microseconds())/1000)
 		}
 		minute := start.UTC().Truncate(time.Minute).Format(time.RFC3339)
@@ -357,6 +387,9 @@ func (p *Proxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if rr.Rate.Failure == "fail_closed" {
 			decision = "rate_limited"
 			sw.Header().Set("Retry-After", "1")
+			sw.Header().Set("X-RateLimit-Limit", strconv.Itoa(rr.Rate.Limit))
+			sw.Header().Set("X-RateLimit-Remaining", "0")
+			sw.Header().Set("X-RateLimit-Reset", strconv.FormatInt(time.Now().Add(time.Second).Unix(), 10))
 			http.Error(sw, "Counter temporarily unavailable", 429)
 			return
 		}

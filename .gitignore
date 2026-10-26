@@ -8,3 +8,5 @@
 **/*.tfvars
 **/backend.hcl
 web/admin-ui/.env.production.local
+
+**/__pycache__/
