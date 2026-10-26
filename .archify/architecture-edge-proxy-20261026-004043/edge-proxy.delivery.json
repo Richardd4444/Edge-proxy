@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "0a4244a0-4807-4563-b119-ef303a33a9a1",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/home/sandbox/Edge-proxy/.archify/architecture-edge-proxy-20261026-004043/candidate.json",
+  "output": "/home/sandbox/Edge-proxy/.archify/architecture-edge-proxy-20261026-004043/edge-proxy.html",
+  "specification": {
+    "sha256": "07402be26434639d3ac0a6542a0096628037f34069a1d7eff97c16964d3a17b1",
+    "bytes": 6850
+  },
+  "artifact": {
+    "sha256": "d4833c9a9c4e5ad1595073efa67bd07847d46858e79ea3fd8dfb84353f950207",
+    "bytes": 866014
+  }
+}

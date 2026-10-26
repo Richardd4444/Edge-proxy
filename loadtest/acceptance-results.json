@@ -1,0 +1,174 @@
+{
+  "measured_at": "2026-10-26T04:17:02.679Z",
+  "path": "CloudFront -> ALB -> proxy -> mock",
+  "original_version": 3,
+  "results": [
+    {
+      "id": "A10",
+      "pass": true,
+      "detail": {
+        "version": 4,
+        "propagation_s": 11.298
+      }
+    },
+    {
+      "id": "A01",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "limit": "100",
+        "remaining": "99",
+        "retryAfter": null
+      }
+    },
+    {
+      "id": "A03",
+      "pass": true,
+      "detail": {
+        "status": 403,
+        "limit": null,
+        "remaining": null,
+        "retryAfter": null
+      }
+    },
+    {
+      "id": "A09",
+      "pass": true,
+      "detail": {
+        "simulated": "login",
+        "shadowed": [
+          "auth"
+        ],
+        "exact_status": 403,
+        "prefix_limit": "50"
+      }
+    },
+    {
+      "id": "A05",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "limit": "100",
+        "remaining": "99",
+        "retryAfter": null,
+        "simulated": null
+      }
+    },
+    {
+      "id": "A06",
+      "pass": true,
+      "detail": {
+        "key_a_200": 27,
+        "key_a_first_429": 28,
+        "key_b": 200,
+        "limit_plus_burst": 25
+      }
+    },
+    {
+      "id": "A08",
+      "pass": true,
+      "detail": {
+        "api_v2_limit": "40",
+        "api_limit": "30"
+      }
+    },
+    {
+      "id": "A15a",
+      "pass": true,
+      "detail": {
+        "note": "1.2.3.4 is denied; spoofed header must be ignored",
+        "status": 200,
+        "limit": "100",
+        "remaining": "99",
+        "retryAfter": null
+      }
+    },
+    {
+      "id": "A11",
+      "pass": true,
+      "detail": {
+        "status": 422,
+        "errors": [
+          {
+            "path": "global.ip",
+            "message": "IP o CIDR inválido: 10.0.0.300/8"
+          }
+        ],
+        "active_version": 4
+      }
+    },
+    {
+      "id": "A13",
+      "pass": true,
+      "detail": {
+        "instances": 2,
+        "sent": 160,
+        "allowed": 105,
+        "rate_limited": 55,
+        "elapsed_s": 3.672,
+        "max_expected_with_refill": 107,
+        "propagation_s": 4.688
+      }
+    },
+    {
+      "id": "A04",
+      "pass": true,
+      "detail": {
+        "statuses": [
+          200,
+          200,
+          200,
+          200,
+          200,
+          429
+        ],
+        "retry_after": "11",
+        "limit": "5",
+        "propagation_s": 11.128
+      }
+    },
+    {
+      "id": "A02",
+      "pass": true,
+      "detail": {
+        "status": 403,
+        "limit": null,
+        "remaining": null,
+        "retryAfter": null,
+        "propagation_s": 6.882
+      }
+    },
+    {
+      "id": "A07",
+      "pass": true,
+      "detail": {
+        "status": 403,
+        "limit": null,
+        "remaining": null,
+        "retryAfter": null
+      }
+    },
+    {
+      "id": "A15b",
+      "pass": true,
+      "detail": {
+        "note": "caller denied; spoofed allowed IP must not bypass",
+        "status": 403,
+        "limit": null,
+        "remaining": null,
+        "retryAfter": null
+      }
+    },
+    {
+      "id": "A17",
+      "pass": true,
+      "detail": {
+        "version": 8,
+        "rollback_of": 3,
+        "published_by_present": true,
+        "propagation_s": 9.397,
+        "traffic_after": 200
+      }
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+/*
+  EXAMPLE ONLY.
+  Replace each --aval-* variable with the official design-system tokens.
+  Do not ship guessed brand values.
+*/
+
+:root {
+  --color-bg-canvas: var(--aval-bg-canvas);
+  --color-bg-surface: var(--aval-bg-surface);
+  --color-text-primary: var(--aval-text-primary);
+  --color-text-secondary: var(--aval-text-secondary);
+  --color-border-default: var(--aval-border-default);
+
+  --color-brand-primary: var(--aval-brand-primary);
+  --color-brand-primary-hover: var(--aval-brand-primary-hover);
+  --color-brand-on-primary: var(--aval-brand-on-primary);
+
+  --color-success: var(--aval-success);
+  --color-warning: var(--aval-warning);
+  --color-danger: var(--aval-danger);
+  --color-info: var(--aval-info);
+
+  --radius-sm: var(--aval-radius-sm);
+  --radius-md: var(--aval-radius-md);
+  --radius-lg: var(--aval-radius-lg);
+
+  --space-1: var(--aval-space-1);
+  --space-2: var(--aval-space-2);
+  --space-3: var(--aval-space-3);
+  --space-4: var(--aval-space-4);
+  --space-6: var(--aval-space-6);
+  --space-8: var(--aval-space-8);
+}

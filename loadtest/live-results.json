@@ -1,0 +1,19 @@
+{
+  "latency_scope": "client_end_to_end",
+  "measured_at": "2026-10-26T05:07:50Z",
+  "profiles": [
+    {
+      "profile": "task-loss",
+      "target_rpm": 20000,
+      "duration_seconds": 240,
+      "sent": 80000,
+      "dropped": 0,
+      "statuses": {
+        "200": 80000
+      },
+      "p50_ms": 267.939,
+      "p95_ms": 309.053,
+      "p99_ms": 858.751
+    }
+  ]
+}

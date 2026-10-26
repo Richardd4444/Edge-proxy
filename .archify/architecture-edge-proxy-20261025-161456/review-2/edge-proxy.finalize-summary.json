@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/home/sandbox/Edge-proxy/.archify/architecture-edge-proxy-20261025-161456/candidate.json",
+    "sha256": "0dee359759e2110da19eb35228d8e7dc75a71a61988790aa18ca87aee4f2ef85",
+    "bytes": 6507
+  },
+  "artifact": {
+    "path": "/home/sandbox/Edge-proxy/.archify/architecture-edge-proxy-20261025-161456/edge-proxy.html",
+    "sha256": "3be85db4642db735b6e5ee55c9a7ce0c8aa1774e47dfe982aece55361bb41905",
+    "bytes": 865231
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/home/sandbox/Edge-proxy/.archify/architecture-edge-proxy-20261025-161456/review-2/edge-proxy.finalize.json",
+    "summaryReceipt": "/home/sandbox/Edge-proxy/.archify/architecture-edge-proxy-20261025-161456/review-2/edge-proxy.finalize-summary.json",
+    "browserCheckReceipt": "/home/sandbox/Edge-proxy/.archify/architecture-edge-proxy-20261025-161456/review-2/edge-proxy.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.2.0",
+    "availableVersion": "3.2.0",
+    "releaseNotes": null,
+    "checkedAt": "2026-10-25T21:15:27.892Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 7241,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}
