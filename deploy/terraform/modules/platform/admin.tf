@@ -97,6 +97,12 @@ resource "aws_apigatewayv2_route" "admin" {
   authorizer_id        = aws_apigatewayv2_authorizer.admin.id
   authorization_scopes = ["openid"]
 }
+# $default with an authorizer also captures CORS preflight; this route lets API Gateway answer OPTIONS unauthenticated.
+resource "aws_apigatewayv2_route" "preflight" {
+  api_id    = aws_apigatewayv2_api.admin.id
+  route_key = "OPTIONS /{proxy+}"
+  target    = "integrations/${aws_apigatewayv2_integration.admin.id}"
+}
 resource "aws_apigatewayv2_stage" "admin" {
   api_id      = aws_apigatewayv2_api.admin.id
   name        = "$default"

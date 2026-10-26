@@ -1,0 +1,59 @@
+{
+  "latency_scope": "client_end_to_end",
+  "measured_at": "2026-10-26T05:02:16Z",
+  "profiles": [
+    {
+      "profile": "nominal",
+      "target_rpm": 5000,
+      "duration_seconds": 120,
+      "sent": 10000,
+      "dropped": 0,
+      "statuses": {
+        "200": 10000
+      },
+      "p50_ms": 266.436,
+      "p95_ms": 327.504,
+      "p99_ms": 940.684
+    },
+    {
+      "profile": "burst",
+      "target_rpm": 50000,
+      "duration_seconds": 600,
+      "sent": 500000,
+      "dropped": 0,
+      "statuses": {
+        "200": 499825,
+        "429": 175
+      },
+      "p50_ms": 270.66,
+      "p95_ms": 293.977,
+      "p99_ms": 941.023
+    },
+    {
+      "profile": "stress-90k",
+      "target_rpm": 90000,
+      "duration_seconds": 120,
+      "sent": 180000,
+      "dropped": 0,
+      "statuses": {
+        "200": 180000
+      },
+      "p50_ms": 269.289,
+      "p95_ms": 291.604,
+      "p99_ms": 942.909
+    },
+    {
+      "profile": "stress-150k",
+      "target_rpm": 150000,
+      "duration_seconds": 120,
+      "sent": 299621,
+      "dropped": 379,
+      "statuses": {
+        "200": 299621
+      },
+      "p50_ms": 273.722,
+      "p95_ms": 299.673,
+      "p99_ms": 947.486
+    }
+  ]
+}

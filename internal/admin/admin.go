@@ -26,6 +26,10 @@ func fail(code int, msg string) events.APIGatewayV2HTTPResponse {
 	return response(code, map[string]any{"message": msg, "code": http.StatusText(code)})
 }
 func (a *API) Handle(ctx context.Context, r events.APIGatewayV2HTTPRequest) (events.APIGatewayV2HTTPResponse, error) {
+	// Only the unauthenticated OPTIONS route reaches here without claims; API Gateway adds the CORS headers.
+	if r.RequestContext.HTTP.Method == "OPTIONS" {
+		return events.APIGatewayV2HTTPResponse{StatusCode: 204}, nil
+	}
 	claims := map[string]string{}
 	if r.RequestContext.Authorizer != nil && r.RequestContext.Authorizer.JWT != nil {
 		claims = r.RequestContext.Authorizer.JWT.Claims

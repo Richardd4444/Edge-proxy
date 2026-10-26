@@ -8,8 +8,11 @@ let published = false;
 let publishedVersion;
 const api = process.env.EDGE_API_URL;
 async function request(path,method='GET',body,revision){
- const response=await fetch(api+path,{method,headers:{authorization:`Bearer ${accessToken}`,'content-type':'application/json',...(revision?{'if-match':String(revision)}:{})},...(body?{body:JSON.stringify(body)}:{})});
- const data=await response.json();return {status:response.status,data};
+ // Runs inside the page so the browser enforces CORS exactly as for a real operator.
+ return page.evaluate(async ({url,method,token,body,revision})=>{
+  const response=await fetch(url,{method,headers:{authorization:`Bearer ${token}`,'content-type':'application/json',...(revision?{'if-match':String(revision)}:{})},...(body?{body:JSON.stringify(body)}:{})});
+  return {status:response.status,data:await response.json()};
+ },{url:api+path,method,token:accessToken,body,revision});
 }
 function assert(ok,name){if(!ok)throw new Error(name);console.log(`PASS ${name}`)}
 try{
@@ -22,6 +25,8 @@ try{
  await page.waitForURL('**/rules',{timeout:45000});
  await page.waitForTimeout(1000);
  assert(Boolean(accessToken),'Cognito Hosted UI + PKCE returns access token');
+ await page.waitForLoadState('networkidle');await page.waitForTimeout(2000);
+ assert(await page.getByText('No se pudo cargar la información').count()===0,'rules screen loads data from Admin API in the browser');
  const draft=await request('/v1/draft');assert(draft.status===200,'authenticated draft loads');
  if(process.env.EDGE_TEST_ROLE==='viewer'){
   const denied=await request('/v1/draft/global','PUT',draft.data.config.global,draft.data.revision);

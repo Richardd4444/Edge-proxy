@@ -89,6 +89,9 @@ func main() {
 		os.Exit(1)
 	}
 	profiles := []profile{{"nominal", 5000, 2 * time.Minute}, {"burst", 50000, 10 * time.Minute}, {"stress-90k", 90000, 2 * time.Minute}, {"stress-150k", 150000, 2 * time.Minute}}
+	if os.Getenv("LOAD_PROFILE") == "task-loss" {
+		profiles = []profile{{"task-loss", 20000, 4 * time.Minute}}
+	}
 	if os.Getenv("SMOKE_ONLY") == "true" {
 		profiles = []profile{{"smoke", 300, 10 * time.Second}}
 	}

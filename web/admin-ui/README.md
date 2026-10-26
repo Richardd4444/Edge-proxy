@@ -48,10 +48,10 @@ npm run dev                  # http://localhost:5173
 Roles: grupo de Cognito `edge-admin` → editor y `edge-viewer` → solo lectura. La UI solo oculta acciones;
 la autorización real la aplica el Admin API.
 
-## Contrato del Admin API asumido
+## Contrato del Admin API
 
-El Admin API aún no existe en el repositorio. La UI consume este contrato, definido en
-`src/shared/api/contract.ts` y validado en runtime con zod. El OpenAPI del servicio debe alinearse con él.
+La UI consume este contrato, definido en `src/shared/api/contract.ts` y validado en runtime con zod. Lo
+implementa `internal/admin` (Lambda detrás de API Gateway con JWT); el OpenAPI está en `docs/openapi.json`.
 
 | Método | Ruta | Notas |
 |---|---|---|
@@ -90,11 +90,35 @@ Todas las peticiones envían `Authorization: Bearer <token>` y `X-Request-Id`.
 
 ## Despliegue (S3 + CloudFront)
 
-`npm run build` y luego sincronizar `dist/` al bucket (privado, con OAC). En CloudFront:
+La publica Terraform; no se sube a mano. Desde la raíz del repo, con la plataforma ya desplegada
+(pasos completos en el [README principal](../../README.md#desplegar)):
 
-- servir `index.html` en los 403/404 del origen (rutas de la SPA);
-- cachear `assets/*` de forma inmutable y `index.html` con `no-cache`;
-- aplicar una response headers policy con CSP (`default-src 'self'; connect-src 'self' <admin-api> <cognito-domain>; frame-ancestors 'none'`), HSTS, `X-Content-Type-Options` y `Referrer-Policy`.
+```bash
+terraform -chdir=deploy/terraform output -json | python3 scripts/connect-frontend.py   # escribe .env.production.local
+(cd web/admin-ui && npm ci && npm run build)
+terraform -chdir=deploy/terraform plan -var-file=deployment.tfvars -out=ui.tfplan
+terraform -chdir=deploy/terraform apply ui.tfplan
+```
+
+`connect-frontend.py` solo acepta modo `http` + `cognito` y valores públicos: el app client no tiene secret.
+Terraform ya configura el bucket privado con OAC, `index.html` para los 403/404 de las rutas de la SPA,
+`assets/*` inmutable, `index.html` con `no-cache` (no hace falta invalidar) y una response headers policy con
+CSP, HSTS, `X-Content-Type-Options`, `X-Frame-Options` y `Referrer-Policy`.
+
+## Uso
+
+1. Abre la URL de la UI (`frontend_config.VITE_COGNITO_REDIRECT_URI` sin `/auth/callback`) e inicia sesión
+   con el usuario que te invitó un operador. La primera vez Cognito pide cambiar la contraseña temporal.
+2. **Reglas**: edita el borrador. Nada afecta al tráfico hasta publicar.
+3. **Simulador**: comprueba con target `draft` qué regla aplicaría y por qué.
+4. **Versiones**: revisa el diff, publica con un comentario y confirma. Para deshacer, usa rollback a una
+   versión anterior (crea una versión nueva auditada).
+5. **Estado**: confirma que todas las instancias muestran la nueva versión (≤ 10 s).
+
+Si aparece "No se pudo cargar la información", abre la pestaña Network del navegador: un 401 en el preflight
+`OPTIONS` indica que falta la ruta `OPTIONS /{proxy+}` en API Gateway, y un 401 en la petición real indica un
+token caducado (cierra sesión y vuelve a entrar). Prueba automática con navegador real (incluye CORS):
+`build/live-check` (ver README principal).
 
 ## Fuera de alcance / pendiente
 

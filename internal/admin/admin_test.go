@@ -35,3 +35,13 @@ func TestAdminAuthorizationAndContract(t *testing.T) {
 		}
 	}
 }
+func TestPreflightNeedsNoClaimsButRequestsDo(t *testing.T) {
+	api := API{}
+	for method, want := range map[string]int{"OPTIONS": 204, "GET": 401} {
+		r := events.APIGatewayV2HTTPRequest{RawPath: "/v1/draft", RequestContext: events.APIGatewayV2HTTPRequestContext{HTTP: events.APIGatewayV2HTTPRequestContextHTTPDescription{Method: method}}}
+		res, e := api.Handle(context.Background(), r)
+		if e != nil || res.StatusCode != want || (method == "OPTIONS" && res.Body != "") {
+			t.Errorf("%s without claims: %d %q %v", method, res.StatusCode, res.Body, e)
+		}
+	}
+}
