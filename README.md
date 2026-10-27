@@ -75,6 +75,8 @@ build/image build/proxy        $REG/edge-proxy:$TAG
 build/image build/mockupstream $REG/edge-mock:$TAG
 ```
 
+Antes de seguir, confirma que el tag existe: `aws ecr describe-images --repository-name edge-proxy --image-ids imageTag=$TAG`. Si falta, ECS no puede arrancar las tareas nuevas (`CannotPullContainerError`) y el despliegue se queda atascado con las tareas antiguas.
+
 **4. Configurar Terraform** (ambos archivos están en `.gitignore`)
 
 `deploy/terraform/backend.hcl`:

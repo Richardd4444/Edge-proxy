@@ -194,3 +194,31 @@ func TestSpanKindsFormDistributedTrace(t *testing.T) {
 		t.Fatalf("upstream span is not a child of the request span")
 	}
 }
+
+// AWS documents only the IPv4 form of CloudFront-Viewer-Address; accept IPv6 with or without brackets.
+func TestViewerAddressFormats(t *testing.T) {
+	p := &Proxy{Trusted: []netip.Prefix{netip.MustParsePrefix("10.42.0.0/16")}}
+	for header, want := range map[string]string{
+		"198.51.100.10:46532":              "198.51.100.10",
+		"[2001:db8::5]:50000":              "2001:db8::5",
+		"2001:db8::5:50000":                "2001:db8::5",
+		"2001:db8:85a3::8a2e:370:7334:443": "2001:db8:85a3::8a2e:370:7334",
+		"":                                 "",
+		"not-an-ip:443":                    "",
+		"198.51.100.10:http":               "",
+	} {
+		r := httptest.NewRequest("GET", "http://example/products", nil)
+		r.RemoteAddr = "10.42.10.9:1234"
+		r.Header.Set("CloudFront-Viewer-Address", header)
+		ip, e := p.ClientIP(r)
+		if want == "" {
+			if e == nil {
+				t.Errorf("%q: expected an error, got %v", header, ip)
+			}
+			continue
+		}
+		if e != nil || ip.String() != want {
+			t.Errorf("%q: got %v %v, want %s", header, ip, e, want)
+		}
+	}
+}

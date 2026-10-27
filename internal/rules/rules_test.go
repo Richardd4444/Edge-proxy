@@ -43,3 +43,36 @@ func TestValidation(t *testing.T) {
 		t.Fatal("accepted conflicting rules")
 	}
 }
+
+// Same cases as globToRegExp in web/admin-ui: the UI preview and the proxy must agree.
+func TestGlobMatchesAdminUISemantics(t *testing.T) {
+	for _, tt := range []struct {
+		pattern, path string
+		want          bool
+	}{
+		{"/a/**", "/a/b", true},
+		{"/a/**", "/a/b/c", true},
+		{"/a/*", "/a/b", true},
+		{"/a/*", "/a/b/c", false},
+		{"/a/*/c", "/a/b/c", true},
+		{"/a/?", "/a/b", true},
+		{"/a/?", "/a//", false},
+		{"/v[1]", "/v[1]", true},
+		{"/v[1]", "/v1", false},
+		{"/a.b", "/axb", false},
+		{"/**/health", "/x/y/health", true},
+	} {
+		c := Default()
+		c.Paths = []Rule{{ID: "g", Match: Match{Type: "glob", Pattern: tt.pattern}}}
+		if got := Resolve(c, "GET", tt.path).ID == "g"; got != tt.want {
+			t.Errorf("glob %q on %q: got %v, want %v", tt.pattern, tt.path, got, tt.want)
+		}
+	}
+}
+func TestGlobWithBracketIsValid(t *testing.T) {
+	c := Default()
+	c.Paths = []Rule{{ID: "g", Match: Match{Type: "glob", Pattern: "/v[1"}}}
+	if issues := Validate(c); len(issues) != 0 {
+		t.Fatal(issues)
+	}
+}
