@@ -32,6 +32,18 @@ resource "aws_cognito_user_pool_client" "admin" {
   access_token_validity                = 1
   id_token_validity                    = 1
 }
+# Read-only MCP for evaluators: logs in with a viewer's password and refreshes on its own, no browser.
+resource "aws_cognito_user_pool_client" "mcp" {
+  name                          = "${local.name}-mcp"
+  user_pool_id                  = aws_cognito_user_pool.admin.id
+  generate_secret               = false
+  explicit_auth_flows           = ["ALLOW_USER_PASSWORD_AUTH", "ALLOW_REFRESH_TOKEN_AUTH"]
+  prevent_user_existence_errors = "ENABLED"
+  enable_token_revocation       = true
+  access_token_validity         = 1
+  id_token_validity             = 1
+  refresh_token_validity        = 30
+}
 resource "aws_cognito_user_pool_domain" "admin" {
   domain       = "${local.name}-${data.aws_caller_identity.current.account_id}"
   user_pool_id = aws_cognito_user_pool.admin.id
@@ -61,7 +73,7 @@ resource "aws_lambda_function" "admin" {
   architectures    = ["arm64"]
   memory_size      = 256
   timeout          = 15
-  environment { variables = { CONFIG_TABLE = aws_dynamodb_table.config.name } }
+  environment { variables = { CONFIG_TABLE = aws_dynamodb_table.config.name, MCP_CLIENT_ID = aws_cognito_user_pool_client.mcp.id } }
   depends_on = [aws_iam_role_policy.admin, aws_cloudwatch_log_group.admin]
 }
 resource "aws_apigatewayv2_api" "admin" {
@@ -79,7 +91,7 @@ resource "aws_apigatewayv2_authorizer" "admin" {
   name             = "cognito"
   identity_sources = ["$request.header.Authorization"]
   jwt_configuration {
-    audience = [aws_cognito_user_pool_client.admin.id]
+    audience = [aws_cognito_user_pool_client.admin.id, aws_cognito_user_pool_client.mcp.id]
     issuer   = "https://cognito-idp.${var.region}.amazonaws.com/${aws_cognito_user_pool.admin.id}"
   }
 }
@@ -95,7 +107,8 @@ resource "aws_apigatewayv2_route" "admin" {
   target               = "integrations/${aws_apigatewayv2_integration.admin.id}"
   authorization_type   = "JWT"
   authorizer_id        = aws_apigatewayv2_authorizer.admin.id
-  authorization_scopes = ["openid"]
+  # openid comes from the UI's PKCE login; password sign-in (MCP client, read-only in the Lambda) only carries the Cognito user scope.
+  authorization_scopes = ["openid", "aws.cognito.signin.user.admin"]
 }
 # $default with an authorizer also captures CORS preflight; this route lets API Gateway answer OPTIONS unauthenticated.
 resource "aws_apigatewayv2_route" "preflight" {

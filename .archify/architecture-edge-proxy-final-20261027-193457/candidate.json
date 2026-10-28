@@ -1,0 +1,606 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Edge-proxy en AWS us-east-2 · arquitectura final",
+    "locale": "es",
+    "output": ".archify/architecture-edge-proxy-final-20261027-193457/edge-proxy-final.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Richardd4444/Edge-proxy.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "ab05d8c51a7b87dd9113928cc2eab4a4e7a48caf"
+    }
+  },
+  "components": [
+    {
+      "id": "client",
+      "type": "external",
+      "label": "Cliente",
+      "sublabel": "IPv4 / IPv6",
+      "pos": [
+        40,
+        220
+      ],
+      "size": [
+        120,
+        60
+      ]
+    },
+    {
+      "id": "cf_data",
+      "type": "cloud",
+      "label": "CloudFront datos",
+      "sublabel": "HSTS, 301 a HTTPS",
+      "pos": [
+        220,
+        220
+      ],
+      "size": [
+        160,
+        60
+      ],
+      "sources": [
+        {
+          "path": "deploy/terraform/modules/platform/edge.tf",
+          "line": 1,
+          "end_line": 58
+        }
+      ]
+    },
+    {
+      "id": "alb",
+      "type": "security",
+      "label": "ALB interno",
+      "sublabel": "solo CloudFront",
+      "pos": [
+        510,
+        220
+      ],
+      "size": [
+        150,
+        60
+      ],
+      "sources": [
+        {
+          "path": "deploy/terraform/modules/platform/main.tf",
+          "line": 78,
+          "end_line": 93
+        },
+        {
+          "path": "deploy/terraform/modules/platform/main.tf",
+          "line": 222,
+          "end_line": 253
+        }
+      ]
+    },
+    {
+      "id": "proxy",
+      "type": "backend",
+      "label": "Proxy Go",
+      "sublabel": "Fargate ARM64, 2-6 tareas",
+      "pos": [
+        720,
+        220
+      ],
+      "size": [
+        180,
+        60
+      ],
+      "tag": "plano de datos",
+      "sources": [
+        {
+          "path": "internal/proxy/proxy.go",
+          "line": 236,
+          "end_line": 425
+        },
+        {
+          "path": "internal/rules/rules.go",
+          "line": 171,
+          "end_line": 253
+        },
+        {
+          "path": "deploy/terraform/modules/platform/main.tf",
+          "line": 254,
+          "end_line": 299
+        }
+      ]
+    },
+    {
+      "id": "valkey",
+      "type": "database",
+      "label": "Valkey HA",
+      "sublabel": "primario + réplica, TLS",
+      "pos": [
+        720,
+        50
+      ],
+      "size": [
+        180,
+        60
+      ],
+      "sources": [
+        {
+          "path": "deploy/terraform/modules/platform/main.tf",
+          "line": 117,
+          "end_line": 146
+        },
+        {
+          "path": "internal/proxy/limiter.go",
+          "line": 37,
+          "end_line": 55
+        }
+      ]
+    },
+    {
+      "id": "mock",
+      "type": "backend",
+      "label": "Mock upstream",
+      "sublabel": "sidecar :8081",
+      "pos": [
+        1010,
+        220
+      ],
+      "size": [
+        160,
+        60
+      ],
+      "sources": [
+        {
+          "path": "services/mockupstream/main.go",
+          "line": 25,
+          "end_line": 65
+        },
+        {
+          "path": "deploy/terraform/modules/platform/main.tf",
+          "line": 214,
+          "end_line": 216
+        }
+      ]
+    },
+    {
+      "id": "otel",
+      "type": "backend",
+      "label": "ADOT collector",
+      "sublabel": "sidecar OTLP :4318",
+      "pos": [
+        1010,
+        50
+      ],
+      "size": [
+        160,
+        60
+      ],
+      "sources": [
+        {
+          "path": "deploy/terraform/modules/platform/main.tf",
+          "line": 217,
+          "end_line": 219
+        },
+        {
+          "path": "internal/telemetry/telemetry.go",
+          "line": 31,
+          "end_line": 58
+        }
+      ]
+    },
+    {
+      "id": "xray",
+      "type": "cloud",
+      "label": "AWS X-Ray",
+      "sublabel": "trazas, muestreo 1 %",
+      "pos": [
+        1260,
+        50
+      ],
+      "size": [
+        170,
+        60
+      ],
+      "sources": [
+        {
+          "path": "deploy/terraform/modules/platform/main.tf",
+          "line": 182,
+          "end_line": 189
+        },
+        {
+          "path": "internal/telemetry/telemetry.go",
+          "line": 109,
+          "end_line": 118
+        }
+      ]
+    },
+    {
+      "id": "cw",
+      "type": "cloud",
+      "label": "CloudWatch",
+      "sublabel": "Logs, EMF, Insights",
+      "pos": [
+        1260,
+        220
+      ],
+      "size": [
+        170,
+        60
+      ],
+      "sources": [
+        {
+          "path": "internal/telemetry/telemetry.go",
+          "line": 82,
+          "end_line": 108
+        },
+        {
+          "path": "deploy/terraform/modules/platform/main.tf",
+          "line": 162,
+          "end_line": 196
+        },
+        {
+          "path": "deploy/terraform/modules/platform/monitoring.tf",
+          "line": 11,
+          "end_line": 72
+        }
+      ]
+    },
+    {
+      "id": "sns",
+      "type": "messagebus",
+      "label": "Amazon SNS",
+      "sublabel": "edge-dev-alerts",
+      "pos": [
+        1510,
+        220
+      ],
+      "size": [
+        150,
+        60
+      ],
+      "sources": [
+        {
+          "path": "deploy/terraform/modules/platform/monitoring.tf",
+          "line": 1,
+          "end_line": 1
+        },
+        {
+          "path": "deploy/terraform/modules/platform/monitoring.tf",
+          "line": 73,
+          "end_line": 76
+        }
+      ]
+    },
+    {
+      "id": "budget",
+      "type": "cloud",
+      "label": "AWS Budgets",
+      "sublabel": "20 USD/mes, aviso 80 %",
+      "pos": [
+        1510,
+        420
+      ],
+      "size": [
+        150,
+        60
+      ],
+      "sources": [
+        {
+          "path": "deploy/terraform/modules/platform/monitoring.tf",
+          "line": 77,
+          "end_line": 91
+        }
+      ]
+    },
+    {
+      "id": "ddb",
+      "type": "database",
+      "label": "DynamoDB config",
+      "sublabel": "versiones, estado, instancias",
+      "pos": [
+        720,
+        420
+      ],
+      "size": [
+        180,
+        60
+      ],
+      "sources": [
+        {
+          "path": "deploy/terraform/modules/platform/main.tf",
+          "line": 147,
+          "end_line": 161
+        },
+        {
+          "path": "internal/store/store.go",
+          "line": 70,
+          "end_line": 140
+        }
+      ]
+    },
+    {
+      "id": "admin",
+      "type": "backend",
+      "label": "Admin Lambda",
+      "sublabel": "Go, ARM64",
+      "pos": [
+        490,
+        420
+      ],
+      "size": [
+        130,
+        60
+      ],
+      "tag": "plano de control",
+      "sources": [
+        {
+          "path": "internal/admin/admin.go",
+          "line": 28,
+          "end_line": 72
+        },
+        {
+          "path": "services/admin/main.go",
+          "line": 14,
+          "end_line": 26
+        },
+        {
+          "path": "deploy/terraform/modules/platform/admin.tf",
+          "line": 39,
+          "end_line": 66
+        }
+      ]
+    },
+    {
+      "id": "httpapi",
+      "type": "security",
+      "label": "API Gateway HTTP",
+      "sublabel": "JWT; OPTIONS sin auth",
+      "pos": [
+        210,
+        420
+      ],
+      "size": [
+        170,
+        60
+      ],
+      "sources": [
+        {
+          "path": "deploy/terraform/modules/platform/admin.tf",
+          "line": 67,
+          "end_line": 121
+        }
+      ]
+    },
+    {
+      "id": "spa",
+      "type": "frontend",
+      "label": "Admin UI React",
+      "sublabel": "CloudFront + S3 privado",
+      "pos": [
+        210,
+        600
+      ],
+      "size": [
+        170,
+        60
+      ],
+      "sources": [
+        {
+          "path": "deploy/terraform/modules/platform/edge.tf",
+          "line": 59,
+          "end_line": 167
+        },
+        {
+          "path": "web/admin-ui/src/shared/config/env.ts",
+          "line": 1,
+          "end_line": 21
+        }
+      ]
+    },
+    {
+      "id": "operator",
+      "type": "external",
+      "label": "Operador",
+      "sublabel": "navegador",
+      "pos": [
+        40,
+        600
+      ],
+      "size": [
+        110,
+        60
+      ]
+    },
+    {
+      "id": "cognito",
+      "type": "security",
+      "label": "Cognito",
+      "sublabel": "code + PKCE, grupos",
+      "pos": [
+        480,
+        600
+      ],
+      "size": [
+        150,
+        60
+      ],
+      "sources": [
+        {
+          "path": "deploy/terraform/modules/platform/admin.tf",
+          "line": 1,
+          "end_line": 38
+        }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "security-group",
+      "label": "VPC 10.42.0.0/16 · subredes privadas en 2 AZ",
+      "wraps": [
+        "alb",
+        "proxy",
+        "valkey",
+        "mock",
+        "otel"
+      ],
+      "pad": 18
+    }
+  ],
+  "connections": [
+    {
+      "from": "client",
+      "to": "cf_data",
+      "label": "HTTPS",
+      "variant": "emphasis"
+    },
+    {
+      "from": "cf_data",
+      "to": "alb",
+      "label": "VPC Origin, HTTP",
+      "variant": "security"
+    },
+    {
+      "from": "alb",
+      "to": "proxy",
+      "label": ":8080",
+      "variant": "emphasis"
+    },
+    {
+      "from": "proxy",
+      "to": "mock",
+      "label": "HTTP loopback",
+      "variant": "emphasis"
+    },
+    {
+      "from": "proxy",
+      "to": "valkey",
+      "label": "EVAL Lua, TLS"
+    },
+    {
+      "from": "proxy",
+      "to": "ddb",
+      "label": "poll 10 s + heartbeat",
+      "variant": "dashed"
+    },
+    {
+      "from": "proxy",
+      "to": "otel",
+      "label": "OTLP",
+      "variant": "dashed",
+      "fromSide": "right",
+      "toSide": "left",
+      "via": [
+        [
+          955,
+          250
+        ],
+        [
+          955,
+          80
+        ]
+      ]
+    },
+    {
+      "from": "mock",
+      "to": "otel",
+      "label": "OTLP",
+      "variant": "dashed"
+    },
+    {
+      "from": "otel",
+      "to": "xray",
+      "label": "segmentos",
+      "variant": "dashed"
+    },
+    {
+      "from": "proxy",
+      "to": "cw",
+      "label": "logs JSON + EMF (awslogs)",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "bottom"
+    },
+    {
+      "from": "cw",
+      "to": "sns",
+      "label": "alarmas"
+    },
+    {
+      "from": "budget",
+      "to": "sns",
+      "label": "aviso costo"
+    },
+    {
+      "from": "operator",
+      "to": "spa",
+      "label": "HTTPS"
+    },
+    {
+      "from": "spa",
+      "to": "cognito",
+      "label": "login PKCE",
+      "variant": "security"
+    },
+    {
+      "from": "spa",
+      "to": "httpapi",
+      "label": "Bearer JWT",
+      "variant": "security"
+    },
+    {
+      "from": "httpapi",
+      "to": "admin",
+      "label": "Lambda proxy"
+    },
+    {
+      "from": "admin",
+      "to": "ddb",
+      "label": "transacción"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Plano de datos",
+      "items": [
+        "IP real desde CloudFront-Viewer-Address (IPv4 e IPv6) solo si el salto viene de la VPC",
+        "Orden: regla de path (exact, prefix, glob), IP 403, rate limit 429, upstream 502/504",
+        "Presupuesto 3 s, reintento solo idempotente, breaker tras 5 fallos"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Plano de control",
+      "items": [
+        "edge-admin publica y hace rollback; edge-viewer solo lee y simula",
+        "Publicar es una transacción condicional con revisión optimista (409)",
+        "El preflight OPTIONS no exige JWT; el resto de rutas sí"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Observabilidad",
+      "items": [
+        "Logs JSON y métricas EMF por stdout, sin llamadas de red por petición",
+        "Trazas OTLP al sidecar ADOT y de ahí a X-Ray, mismo trace_id en logs",
+        "Alarmas de errores, contador, p99, heartbeat y targets a SNS"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Medido",
+      "items": [
+        "Proxy p99 1,95 ms nominal y 1,74 ms en ráfaga de 50.000/min",
+        "Reglas propagadas en 5-11 s; A01-A17 en vivo",
+        "Failover Valkey: 32 s de 429 fail_closed, sin 5xx"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Límites",
+      "items": [
+        "Saltos ALB y tarea en HTTP: sin TLS interno extremo a extremo",
+        "Imágenes ARM64 en ECR con tags inmutables; sin CI/CD",
+        "Autoscaling y pérdida de AZ completa no demostrados"
+      ]
+    }
+  ]
+}

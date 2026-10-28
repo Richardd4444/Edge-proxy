@@ -23,15 +23,18 @@ func TestAdminAuthorizationAndContract(t *testing.T) {
 	}))
 	defer s.Close()
 	client := dynamodb.NewFromConfig(aws.Config{Region: "us-east-2", Credentials: credentials.NewStaticCredentialsProvider("test", "test", "")}, func(o *dynamodb.Options) { o.BaseEndpoint = aws.String(s.URL) })
-	api := API{DB: &store.DB{Client: client, Table: "test"}}
+	api := API{DB: &store.DB{Client: client, Table: "test"}, ReadOnlyClient: "mcp-client"}
+	invalid := `{"ip":{"mode":"denylist","deny":["bad"]},"rate_limit":{}}`
 	for _, tt := range []struct {
-		group, method, path, body string
-		want                      int
-	}{{"edge-viewer", "GET", "/v1/draft", "", 200}, {"edge-viewer", "PUT", "/v1/draft/global", "{}", 403}, {"edge-admin", "POST", "/v1/simulate", `{"ip":"192.0.2.1","method":"GET","path":"/","headers":{},"target":"active"}`, 200}, {"edge-admin", "PUT", "/v1/draft/global", `{"ip":{"mode":"denylist","deny":["bad"]},"rate_limit":{}}`, 422}, {"not-edge-admin", "GET", "/v1/draft", "", 403}} {
-		r := events.APIGatewayV2HTTPRequest{RawPath: tt.path, Body: tt.body, Headers: map[string]string{"if-match": "1"}, RequestContext: events.APIGatewayV2HTTPRequestContext{HTTP: events.APIGatewayV2HTTPRequestContextHTTPDescription{Method: tt.method}, Authorizer: &events.APIGatewayV2HTTPRequestContextAuthorizerDescription{JWT: &events.APIGatewayV2HTTPRequestContextAuthorizerJWTDescription{Claims: map[string]string{"sub": "test-user", "token_use": "access", "cognito:groups": "[" + tt.group + "]"}}}}}
+		group, method, path, body, client string
+		want                              int
+	}{{"edge-viewer", "GET", "/v1/draft", "", "ui-client", 200}, {"edge-viewer", "PUT", "/v1/draft/global", "{}", "ui-client", 403}, {"edge-admin", "POST", "/v1/simulate", `{"ip":"192.0.2.1","method":"GET","path":"/","headers":{},"target":"active"}`, "ui-client", 200}, {"edge-admin", "PUT", "/v1/draft/global", invalid, "ui-client", 422}, {"not-edge-admin", "GET", "/v1/draft", "", "ui-client", 403},
+		// The MCP client signs in with a password and no PKCE, so even an admin's token from it only reads.
+		{"edge-admin", "PUT", "/v1/draft/global", invalid, "mcp-client", 403}, {"edge-admin", "GET", "/v1/draft", "", "mcp-client", 200}, {"edge-viewer", "GET", "/v1/draft", "", "mcp-client", 200}} {
+		r := events.APIGatewayV2HTTPRequest{RawPath: tt.path, Body: tt.body, Headers: map[string]string{"if-match": "1"}, RequestContext: events.APIGatewayV2HTTPRequestContext{HTTP: events.APIGatewayV2HTTPRequestContextHTTPDescription{Method: tt.method}, Authorizer: &events.APIGatewayV2HTTPRequestContextAuthorizerDescription{JWT: &events.APIGatewayV2HTTPRequestContextAuthorizerJWTDescription{Claims: map[string]string{"sub": "test-user", "token_use": "access", "cognito:groups": "[" + tt.group + "]", "client_id": tt.client}}}}}
 		res, e := api.Handle(context.Background(), r)
 		if e != nil || res.StatusCode != tt.want {
-			t.Errorf("%s %s group=%s: %d %s %v", tt.method, tt.path, tt.group, res.StatusCode, res.Body, e)
+			t.Errorf("%s %s group=%s client=%s: %d %s %v", tt.method, tt.path, tt.group, tt.client, res.StatusCode, res.Body, e)
 		}
 	}
 }

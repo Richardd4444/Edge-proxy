@@ -159,7 +159,30 @@ Después ejecuta las pruebas en vivo (ver *Probar en AWS*). Un `apply` correcto 
 
 Los cambios se editan en un borrador y solo afectan al tráfico al publicar. Una configuración inválida devuelve 422 y nunca sustituye a la activa. La publicación llega a todas las instancias en ≤ 10 s. `edge-viewer` solo puede leer y simular.
 
-**API y MCP.** Contrato en [OpenAPI](docs/openapi.json); todas las rutas exigen un access token de Cognito. El MCP de solo lectura (`get_active_rules`, `simulate_request`) se lanza con `EDGE_ADMIN_URL=<api> EDGE_ACCESS_TOKEN=<token viewer> python3 mcp/server.py`.
+**API y MCP.** Contrato en [OpenAPI](docs/openapi.json); todas las rutas exigen un access token de Cognito. El MCP de solo lectura (`get_active_rules`, `simulate_request`) inicia sesión por su cuenta con un usuario y contraseña y renueva el token solo, así que se puede conectar en cualquier momento sin navegador.
+
+Conectar el MCP (evaluadores). Requiere Python 3 y este repositorio; `EDGE_ADMIN_URL` y `EDGE_COGNITO_CLIENT_ID` salen de `terraform output mcp_config`, y usuario y contraseña se entregan por un canal aparte:
+
+```sh
+claude mcp add edge-readonly --scope local \
+  --env EDGE_ADMIN_URL=<mcp_config.EDGE_ADMIN_URL> \
+  --env EDGE_COGNITO_CLIENT_ID=<mcp_config.EDGE_COGNITO_CLIENT_ID> \
+  --env EDGE_USERNAME=<usuario> --env EDGE_PASSWORD=<contraseña> \
+  -- python3 <ruta>/mcp/server.py
+```
+
+Después, `/mcp` en Claude Code debe mostrar `edge-readonly` conectado; prueba con "¿Qué reglas están activas?" o "¿Qué pasa si 1.2.3.4 hace POST a /auth/login?". `--scope local` deja las credenciales en la configuración del usuario, fuera del repositorio. Para otros clientes MCP (Claude Desktop, etc.) usa el mismo comando y las mismas cuatro variables. `EDGE_ACCESS_TOKEN=<token>` sigue funcionando en lugar de usuario y contraseña, con un token de 1 hora.
+
+Crear un acceso por evaluador (operador). Contraseña permanente para que no haya cambio obligatorio en el primer login; el MCP no puede responder a ese desafío:
+
+```sh
+aws cognito-idp admin-create-user --region us-east-2 --user-pool-id <pool> --username <correo> \
+  --message-action SUPPRESS --user-attributes Name=email,Value=<correo> Name=email_verified,Value=true
+aws cognito-idp admin-set-user-password --region us-east-2 --user-pool-id <pool> --username <correo> --password '<contraseña>' --permanent
+aws cognito-idp admin-add-user-to-group --region us-east-2 --user-pool-id <pool> --username <correo> --group-name edge-viewer
+```
+
+El client `edge-<env>-mcp` es de solo lectura en la Admin API aunque el usuario sea `edge-admin`: el login por contraseña no pasa por PKCE. Al terminar la evaluación, `aws cognito-idp admin-delete-user` con el mismo pool y correo. El MCP solo necesita Cognito, API Gateway, Lambda y DynamoDB: el entorno debe seguir desplegado mientras se evalúa.
 
 **Operación.** CloudWatch (us-east-2): dashboard `edge-<env>`, alarmas `edge-<env>-*` (Errors, StoreErrors, ConfigReloadErrors, BlockedIP, RateLimited, proxy-p99, unhealthy-targets, heartbeat-missing) y namespace `EdgeProxy`. `ProxyDuration` es la latencia propia y `UpstreamDuration` la del upstream. Trazas en X-Ray, logs JSON en `/edge/<env>` con `request_id` y `trace_id`. Qué hacer ante cada alarma: [runbook](observability/runbooks/operations.md). Las alarmas publican en SNS `edge-<env>-alerts`, que no tiene suscriptores: añade el destino del operador si quieres recibir avisos.
 

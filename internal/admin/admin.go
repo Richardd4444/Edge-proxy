@@ -16,7 +16,11 @@ import (
 	"time"
 )
 
-type API struct{ DB *store.DB }
+type API struct {
+	DB *store.DB
+	// ReadOnlyClient is the Cognito app client of the MCP; its tokens never write, whatever the user's group.
+	ReadOnlyClient string
+}
 
 func response(code int, v any) events.APIGatewayV2HTTPResponse {
 	b, _ := json.Marshal(v)
@@ -39,6 +43,9 @@ func (a *API) Handle(ctx context.Context, r events.APIGatewayV2HTTPRequest) (eve
 	for _, group := range groups {
 		editor = editor || group == "edge-admin"
 		viewer = viewer || group == "edge-viewer"
+	}
+	if a.ReadOnlyClient != "" && claims["client_id"] == a.ReadOnlyClient {
+		editor, viewer = false, editor || viewer
 	}
 	if claims["sub"] == "" || claims["token_use"] != "access" {
 		return fail(401, "Autenticación requerida"), nil

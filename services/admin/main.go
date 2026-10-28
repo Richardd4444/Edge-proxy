@@ -21,6 +21,6 @@ func main() {
 	if e = db.Ensure(ctx); e != nil {
 		log.Fatal(e)
 	}
-	a := admin.API{DB: db}
+	a := admin.API{DB: db, ReadOnlyClient: os.Getenv("MCP_CLIENT_ID")}
 	lambda.Start(a.Handle)
 }
