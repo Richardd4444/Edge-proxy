@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"net/http"
 	"net/netip"
-	"path"
 	"regexp"
 	"sort"
 	"strings"
+	"sync"
 )
 
 type IP struct {
@@ -116,11 +116,7 @@ func Validate(c Config) []Issue {
 			add(p+".match.pattern", "El path debe comenzar por / y tener máximo 2048 caracteres")
 		}
 		switch r.Match.Type {
-		case "exact", "prefix":
-		case "glob":
-			if _, e := path.Match(r.Match.Pattern, "/"); e != nil {
-				add(p+".match.pattern", "Glob inválido")
-			}
+		case "exact", "prefix", "glob":
 		default:
 			add(p+".match.type", "Tipo inválido")
 		}
@@ -166,6 +162,36 @@ func mergeRate(g, p Rate) Rate {
 	}
 	return p
 }
+
+// globs caches compiled patterns: Resolve runs on every request and patterns only change on publish.
+var globs sync.Map
+
+// globMatch mirrors globToRegExp in the admin UI so its preview and the proxy agree:
+// ** matches across segments, * and ? stay within one, everything else is literal.
+func globMatch(pattern, uri string) bool {
+	if re, ok := globs.Load(pattern); ok {
+		return re.(*regexp.Regexp).MatchString(uri)
+	}
+	var b strings.Builder
+	b.WriteString("^")
+	for i := 0; i < len(pattern); i++ {
+		switch {
+		case pattern[i] == '*' && i+1 < len(pattern) && pattern[i+1] == '*':
+			b.WriteString(".*")
+			i++
+		case pattern[i] == '*':
+			b.WriteString("[^/]*")
+		case pattern[i] == '?':
+			b.WriteString("[^/]")
+		default:
+			b.WriteString(regexp.QuoteMeta(pattern[i : i+1]))
+		}
+	}
+	b.WriteString("$")
+	re := regexp.MustCompile(b.String())
+	globs.Store(pattern, re)
+	return re.MatchString(uri)
+}
 func rank(r Rule) int {
 	switch r.Match.Type {
 	case "exact":
@@ -188,7 +214,7 @@ func Resolve(c Config, method, uri string) Resolved {
 		case "prefix":
 			ok = strings.HasPrefix(uri, r.Match.Pattern)
 		case "glob":
-			ok, _ = path.Match(r.Match.Pattern, uri)
+			ok = globMatch(r.Match.Pattern, uri)
 		}
 		if ok {
 			matches = append(matches, r)

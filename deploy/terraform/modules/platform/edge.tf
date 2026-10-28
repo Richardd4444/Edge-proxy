@@ -143,6 +143,12 @@ resource "aws_s3_bucket_policy" "ui" {
 }
 output "ui_bucket" { value = aws_s3_bucket.ui.id }
 output "proxy_url" { value = "https://${aws_cloudfront_distribution.proxy.domain_name}" }
+output "mcp_config" {
+  value = {
+    EDGE_ADMIN_URL         = aws_apigatewayv2_api.admin.api_endpoint
+    EDGE_COGNITO_CLIENT_ID = aws_cognito_user_pool_client.mcp.id
+  }
+}
 output "frontend_config" {
   value = {
     VITE_API_MODE             = "http"

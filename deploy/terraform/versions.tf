@@ -60,3 +60,4 @@ module "platform" {
 output "frontend_config" { value = module.platform.frontend_config }
 output "ui_bucket" { value = module.platform.ui_bucket }
 output "proxy_url" { value = module.platform.proxy_url }
+output "mcp_config" { value = module.platform.mcp_config }

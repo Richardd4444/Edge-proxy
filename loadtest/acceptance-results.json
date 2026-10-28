@@ -1,14 +1,14 @@
 {
-  "measured_at": "2026-10-26T04:17:02.679Z",
+  "measured_at": "2026-10-28T01:30:26.598Z",
   "path": "CloudFront -> ALB -> proxy -> mock",
-  "original_version": 3,
+  "original_version": 15,
   "results": [
     {
       "id": "A10",
       "pass": true,
       "detail": {
-        "version": 4,
-        "propagation_s": 11.298
+        "version": 16,
+        "propagation_s": 6.887
       }
     },
     {
@@ -94,7 +94,7 @@
             "message": "IP o CIDR inválido: 10.0.0.300/8"
           }
         ],
-        "active_version": 4
+        "active_version": 16
       }
     },
     {
@@ -103,11 +103,11 @@
       "detail": {
         "instances": 2,
         "sent": 160,
-        "allowed": 105,
-        "rate_limited": 55,
-        "elapsed_s": 3.672,
-        "max_expected_with_refill": 107,
-        "propagation_s": 4.688
+        "allowed": 107,
+        "rate_limited": 53,
+        "elapsed_s": 4.746,
+        "max_expected_with_refill": 108,
+        "propagation_s": 11.231
       }
     },
     {
@@ -124,7 +124,7 @@
         ],
         "retry_after": "11",
         "limit": "5",
-        "propagation_s": 11.128
+        "propagation_s": 6.662
       }
     },
     {
@@ -135,7 +135,7 @@
         "limit": null,
         "remaining": null,
         "retryAfter": null,
-        "propagation_s": 6.882
+        "propagation_s": 4.539
       }
     },
     {
@@ -163,10 +163,10 @@
       "id": "A17",
       "pass": true,
       "detail": {
-        "version": 8,
-        "rollback_of": 3,
+        "version": 20,
+        "rollback_of": 15,
         "published_by_present": true,
-        "propagation_s": 9.397,
+        "propagation_s": 9.095,
         "traffic_after": 200
       }
     }

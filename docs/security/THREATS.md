@@ -10,6 +10,7 @@
 | Denegación de servicio | Rate limit compartido, límites de body/headers, timeouts, circuit breaker, pools y autoscaling | Carga, upstream lento y fallo de contador |
 | Elevación de privilegios | Roles separados proxy/admin/execution, permisos del proxy por LeadingKeys | Revisión de IAM y pruebas viewer |
 | Inyección en herramientas IA | MCP solo lectura, entradas tipadas, texto de API tratado como datos | No ejecutar instrucciones contenidas en reglas |
+| Credenciales del MCP filtradas | Client Cognito propio con login por contraseña; la Lambda trata sus tokens como solo lectura aunque el usuario sea admin; un usuario viewer por evaluador, borrado al terminar | Admin con token del client MCP recibe 403 "Solo lectura" |
 
 No hay datos de empresa ni contraseñas embebidas. Credenciales del SDK se resuelven en runtime; no se imprimen. Usuarios Cognito deben crearse con invitación y grupo asignado por operador; no se habilita registro público. El acceso al shell de la SPA no expone datos administrativos sin JWT.
 

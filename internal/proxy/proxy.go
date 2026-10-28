@@ -253,12 +253,24 @@ func (p *Proxy) ClientIP(r *http.Request) (netip.Addr, error) {
 		return a.Unmap(), nil
 	} // Only the private ALB security group may reach this listener.
 	// CloudFront overwrites this header. The distribution-to-origin association must also be enforced.
-	viewer := r.Header.Get("CloudFront-Viewer-Address")
-	h, _, e := net.SplitHostPort(viewer)
+	a, e = viewerAddr(r.Header.Get("CloudFront-Viewer-Address"))
 	if e != nil {
 		return netip.Addr{}, fmt.Errorf("missing trusted viewer address")
 	}
-	return netip.ParseAddr(h)
+	return a, nil
+}
+
+// viewerAddr parses CloudFront-Viewer-Address ("ip:port"). AWS documents only the IPv4 form and
+// an IPv6 viewer may arrive unbracketed, which net.SplitHostPort rejects, so split on the last colon.
+func viewerAddr(v string) (netip.Addr, error) {
+	i := strings.LastIndexByte(v, ':')
+	if i < 0 {
+		return netip.Addr{}, errors.New("missing viewer port")
+	}
+	if _, e := strconv.ParseUint(v[i+1:], 10, 16); e != nil {
+		return netip.Addr{}, errors.New("invalid viewer port")
+	}
+	return netip.ParseAddr(strings.TrimSuffix(strings.TrimPrefix(v[:i], "["), "]"))
 }
 
 type statusWriter struct {
