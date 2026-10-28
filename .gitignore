@@ -10,5 +10,3 @@
 web/admin-ui/.env.production.local
 
 **/__pycache__/
-
-docs/*

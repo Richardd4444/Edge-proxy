@@ -1,6 +1,6 @@
 # Bitácora de IA - 2026-10-25
 
-Trabajo realizado por el agente en esta sesión: lectura del PDF completo, recuperación de conversación compartida, comparación de alcance, implementación Go/Terraform, pruebas y documentación. No se delegó a subagentes ni a personas. El usuario eligió orientación alta.
+Trabajo realizado por el agente en esta sesión: lectura del PDF completo, comparación de alcance, implementación Go/Terraform, pruebas y documentación. No se delegó a subagentes ni a personas. El usuario eligió orientación alta.
 
 Se consultó AWS MCP para skills, inventario y diagnóstico de acceso; documentación oficial para restricciones de proyecto y CloudFront. La configuración local indicaba us-east-1; fallaron lecturas por SCP. Se rechazó asumir que esa configuración era la Región real y el usuario confirmó us-east-2. Las mismas consultas funcionaron allí. No se intentó modificar la SCP.
 
